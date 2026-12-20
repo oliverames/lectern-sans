@@ -5,9 +5,9 @@
 
 SOURCES_DIR must hold these files from https://github.com/google/fonts (all SIL OFL 1.1):
     SourceSans3[wght].ttf  NotoSans[wdth,wght].ttf  OpenSans[wdth,wght].ttf
-    PT_Sans-Web-Bold.ttf   FiraSans-SemiBold.ttf
+    PT_Sans-Web-Bold.ttf   PT_Sans-Web-Regular.ttf   FiraSans-SemiBold.ttf
 
-plan.json      per character: donor font, size, width and vertical shift
+plan.json      per character: donor font, size, width, height and vertical shift
 metrics.json   advance widths (pixels at 18 px per em) and left bearings for Lectern Sans UI
 """
 import json, sys, unicodedata, os
@@ -45,16 +45,12 @@ def base_font():
         if t in tt: del tt[t]
     return tt
 
-DONORS = {
-    's55': lambda: var('SourceSans3[wght].ttf', wght=550),
-    's65': lambda: var('SourceSans3[wght].ttf', wght=650),
-    'n6': lambda: var('NotoSans[wdth,wght].ttf', wght=600, wdth=100),
-    'n7': lambda: var('NotoSans[wdth,wght].ttf', wght=700, wdth=100),
-    'o6': lambda: var('OpenSans[wdth,wght].ttf', wght=600, wdth=100),
-    'o7': lambda: var('OpenSans[wdth,wght].ttf', wght=700, wdth=100),
-    'pt': lambda: static('PT_Sans-Web-Bold.ttf'),
-    'fira': lambda: static('FiraSans-SemiBold.ttf'),
-}
+DONORS = {'pt': lambda: static('PT_Sans-Web-Bold.ttf'), 'ptr': lambda: static('PT_Sans-Web-Regular.ttf'),
+          'fira': lambda: static('FiraSans-SemiBold.ttf')}
+for _w in (500, 550, 575, 600, 625, 650, 700):       # s650 = Source Sans 3 at weight 650, n = Noto Sans, o = Open Sans
+    DONORS[f's{_w}'] = lambda w=_w: var('SourceSans3[wght].ttf', wght=w)
+    DONORS[f'n{_w}'] = lambda w=_w: var('NotoSans[wdth,wght].ttf', wght=w, wdth=100)
+    DONORS[f'o{_w}'] = lambda w=_w: var('OpenSans[wdth,wght].ttf', wght=w, wdth=100)
 
 def mix(tt):
     """Replace or reshape glyphs as plan.json says; accented letters follow their base letter."""
@@ -81,9 +77,15 @@ def mix(tt):
         k = rule['scale'] * cap / donor['glyf']['H'].yMax
         rec = DecomposingRecordingPen(gs); gs[dname].draw(rec)
         pen = TTGlyphPen(None)
-        rec.replay(TransformPen(pen, (k * rule['sx'], 0, 0, k, 0, rule['dy'] * PX)))
-        glyf[name] = pen.glyph(); glyf[name].recalcBounds(glyf)
-        hm[name] = (round(donor['hmtx'][dname][0] * k * rule['sx']), getattr(glyf[name], 'xMin', 0))
+        rec.replay(TransformPen(pen, (k * rule['sx'], 0, 0, k * rule.get('sy', 1), 0, rule['dy'] * PX)))
+        glyf[name] = g = pen.glyph(); g.recalcBounds(glyf)
+        old = snapshot['glyf'][name]; adv, lsb = snapshot['hmtx'][name]
+        if g.numberOfContours > 0 and getattr(old, 'xMax', None) is not None and rule['scale'] == 1:
+            # keep the base font's side bearings, so its spacing rhythm and kerning still fit the new shape
+            g.coordinates.translate((old.xMin - g.xMin, 0)); g.recalcBounds(glyf)
+            hm[name] = (g.xMax + (adv - old.xMax) if adv else 0, g.xMin)      # combining marks stay zero-width
+        else:
+            hm[name] = (round(donor['hmtx'][dname][0] * k * rule['sx']), getattr(g, 'xMin', 0))
         changed += 1
     return changed
 
@@ -105,8 +107,6 @@ def names(tt, family):
 def text_font():
     """Natural spacing and kerning, for large text."""
     tt = base_font(); n = mix(tt); hm = tt['hmtx']; cmap = tt.getBestCmap()
-    j = tt['glyf']['J']; dx = 60 - j.xMin            # the donor J hangs left of its origin; give it a normal bearing
-    shift(tt, 'J', dx); hm['J'] = (hm['J'][0] + dx, 60)
     letters = [c for c in METRICS['advance'] if len(c) == 1 and c.isascii() and c.isalpha()]
     track = round(sum(METRICS['advance'][c] * PX - hm[cmap[ord(c)]][0] for c in letters) / len(letters))
     for name in tt.getGlyphOrder():

@@ -48,7 +48,7 @@ I wanted the look of the 2005 iPod's interface in an app I could sell, and none 
 
 The original typeface, Podium Sans, is a small bitmap font that Apple shipped in the iPod's firmware, so it's Apple's artwork and it isn't mine to redistribute. The one reconstruction I found online has no license and describes itself as a modified Myriad, which is Adobe's commercial font. Tracing a copy for myself would have left me in a legal grey area that I didn't want sitting inside a paid app.
 
-So I built the closest thing I could out of fonts that are already free. I scored open-licensed typefaces against the real iPod bitmaps, pixel by pixel at the iPod's own size, and Source Sans 3 at weight 600 came out closest overall. Then I went character by character and kept whichever open font matched each one best.
+So I built the closest thing I could out of fonts that are already free. I scored open-licensed typefaces against the real iPod bitmaps, pixel by pixel at the iPod's own size, and Source Sans 3 at weight 600 came out closest overall. Then I went character by character, through every weight of each font, and kept whichever one matched best.
 
 ## How close is it?
 
@@ -57,9 +57,9 @@ I measure the difference as the share of the iPod's ink that a font puts in the 
 | | Each character on its own | Whole lines of text |
 |---|---|---|
 | Lectern Sans 1.0 | 25% | about 100% |
-| Lectern Sans UI 1.1 | 12% | 14% |
+| Lectern Sans UI 1.1 | 11% | 13% |
 
-The whole-line number was so high for 1.0 because its spacing drifted, and by the end of a line the letters were sitting in the wrong places. In 1.1 the eight test lines I use come out at exactly the iPod's width.
+The whole-line number was so high for 1.0 because its spacing drifted, and by the end of a line the letters were sitting in the wrong places. In 1.1 the eight test lines I use come out at exactly the iPod's width, and three more lines with accents, curly quotes, Greek and Cyrillic do too.
 
 It still isn't a replica. The asterisk, semicolon, @ and the tail of the y are the furthest off, and you'll see small differences in curves at large sizes. Getting closer than this would mean redrawing letters by hand against Apple's bitmaps, and that's the line I didn't want to cross.
 
@@ -104,18 +104,18 @@ All the letter shapes come from five typefaces published under the SIL Open Font
 
 | Source | License | What it supplies |
 |--------|---------|------------------|
-| [Source Sans 3](https://github.com/adobe-fonts/source-sans) (Adobe) | OFL 1.1 | The base font at weight 600, and everything outside basic Latin. A few letters use weights 550 and 650. |
-| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) (The Noto Project Authors) | OFL 1.1 | 10 characters |
-| [Open Sans](https://github.com/googlefonts/opensans) (The Open Sans Project Authors) | OFL 1.1 | 13 characters |
-| [PT Sans](https://github.com/google/fonts/tree/main/ofl/ptsans) (ParaType) | OFL 1.1 | 6 characters |
-| [Fira Sans](https://github.com/google/fonts/tree/main/ofl/firasans) (The Mozilla Foundation and Telefonica) | OFL 1.1 | 6 characters |
+| [Source Sans 3](https://github.com/adobe-fonts/source-sans) (Adobe) | OFL 1.1 | The base font at weight 600, plus other weights from 550 to 700 for 47 characters |
+| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) (The Noto Project Authors) | OFL 1.1 | 54 characters |
+| [Open Sans](https://github.com/googlefonts/opensans) (The Open Sans Project Authors) | OFL 1.1 | 60 characters |
+| [PT Sans](https://github.com/google/fonts/tree/main/ofl/ptsans) (ParaType) | OFL 1.1 | 21 characters |
+| [Fira Sans](https://github.com/google/fonts/tree/main/ofl/firasans) (The Mozilla Foundation and Telefonica) | OFL 1.1 | 29 characters |
 
-Of the 94 printable ASCII characters, 66 are changed from plain Source Sans 3. Each change is a different source font, a width adjustment of up to 10%, or, for symbols like + and =, a new size and height. The full list is in [build/plan.json](build/plan.json). Accented letters follow their base letter, which brings the total to 238 reshaped glyphs.
+The fit covers every character the iPod's font has that Lectern Sans also has, which includes accented Latin, Greek, Cyrillic, curly quotes, dashes and currency signs. 440 characters are changed from plain Source Sans 3, 85 of them among the 94 printable ASCII characters. Each change is a different source font or weight, a width adjustment of up to 10%, a height adjustment of up to 5%, or, for symbols like + and =, a new size and position. The full list is in [build/plan.json](build/plan.json). Accented letters follow their base letter, which brings the total to 927 reshaped glyphs. Swapped letters keep Source Sans 3's own side spacing in Lectern Sans, so it still reads evenly at large sizes.
 
-The reference I measured against is the 18-pixel Podium Sans bitmap inside Apple's iPod firmware 1.3 for the fifth-generation iPod, which I downloaded from Apple's own servers. Two kinds of numbers in this project come from that file:
+The reference I measured against is the 18-pixel Podium Sans bitmap inside Apple's iPod firmware 1.3 for the fifth-generation iPod, which I downloaded from Apple's own servers. That firmware holds Podium Sans at this one size and in this one weight, so there's no bold or second size to match. Two kinds of numbers in this project come from that file:
 
 - Advance widths: Lectern Sans UI gives 847 characters the same width, in whole pixels, that the iPod gave them. They're listed in [build/metrics.json](build/metrics.json).
-- Left bearings: for the 94 ASCII characters, the UI font places each shape where it best overlaps the iPod's.
+- Left bearings: for 846 characters, the UI font places each shape where it best overlaps the iPod's.
 
 Widths and positions are measurements. They're the only thing here that comes from Apple's font, and I've listed them so you can decide for yourself whether you're comfortable with that. If you aren't, use Lectern Sans, which only uses the iPod's average letter width to set its overall spacing.
 
@@ -138,12 +138,14 @@ The script's header lists the exact files it expects. If you publish a modified 
 ## What changed in 1.1
 
 - Measured against the fifth-generation iPod's 18-pixel bitmaps. 1.0 was measured against the iPod photo's smaller 16-pixel ones.
-- 66 ASCII characters reshaped, including the @, the M, the digits, quotation marks and maths symbols. Accented letters follow their base letter, for 238 reshaped glyphs in all.
+- 440 characters reshaped, 85 of them ASCII, including the @, the M, the digits, quotation marks and maths symbols. Accented letters follow their base letter, for 927 reshaped glyphs in all.
+- The fit reaches past ASCII to accented Latin, Greek, Cyrillic, curly quotes, dashes, the ellipsis, the bullet and currency signs.
+- Each character is picked from every weight of the source fonts between 500 and 700, with its width and height adjusted separately.
 - Maths symbols such as + < = > and ~ are larger and sit lower, where the iPod drew them.
-- Added Lectern Sans UI, with the iPod's exact width for 847 characters, fitted positions for the 94 ASCII characters, and no kerning or ligatures.
+- Added Lectern Sans UI, with the iPod's exact width for 847 characters, fitted positions for 846, and no kerning or ligatures.
 - Lectern Sans UI is built at 1,008 units per em, so every width is a whole number of pixels at 18 pixels, and it carries the iPod's half-pixel baseline drop.
 - Both fonts are about 1% larger, so capitals are exactly as tall as the iPod's at 18 pixels.
-- Lectern Sans keeps Source Sans 3's kerning, with its overall spacing set from the iPod's average letter width.
+- Lectern Sans keeps Source Sans 3's kerning and side spacing, with its overall spacing set from the iPod's average letter width.
 - `OFL.txt` now carries the copyright notices of all five source fonts, and the fonts' own copyright field does too.
 - `build/build.py` replaces `build/derive.py` and builds both fonts from `plan.json` and `metrics.json`.
 - New comparison image, refreshed specimens, and README sections on provenance and rendering.
