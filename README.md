@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <code>2 fonts</code> &bull;
+  <code>3 fonts</code> &bull;
   <code>2,478 glyphs</code> &bull;
   <code>SIL OFL 1.1</code>
 </p>
@@ -35,11 +35,12 @@
   </picture>
 </p>
 
-Lectern Sans is a pair of free fonts that set text the way the fifth-generation iPod's menus did. They're assembled from open-licensed typefaces, so you can bundle them in a free or paid app without paying anyone or asking permission, as long as the license text goes along with them.
+Lectern Sans is a set of three free fonts that set text the way the iPod's menus did. They're assembled from open-licensed typefaces, so you can bundle them in a free or paid app without paying anyone or asking permission, as long as the license text goes along with them.
 
 | Font | Use it for |
 |------|------------|
 | **Lectern Sans UI** | Menu and list text. Every character has the iPod's exact width and position, so a line comes out the same length as it did on the iPod. |
+| **Lectern Sans UI 16** | The older, smaller look of the iPod photo. It's the same idea, fitted to that iPod's 16-pixel menu text. |
 | **Lectern Sans** | Headlines and anything large. It has the same letter shapes with natural spacing and kerning. |
 
 ## Why this exists
@@ -58,6 +59,7 @@ I measure the difference as the share of the iPod's ink that a font puts in the 
 |---|---|---|
 | Lectern Sans 1.0 | 25% | about 100% |
 | Lectern Sans UI 1.1 | 11% | 13% |
+| Lectern Sans UI 16, against the iPod photo at 16 pixels | 10% | 11% |
 
 The whole-line number was so high for 1.0 because its spacing drifted, and by the end of a line the letters were sitting in the wrong places. In 1.1 the eight test lines I use come out at exactly the iPod's width, and three more lines with accents, curly quotes, Greek and Cyrillic do too.
 
@@ -76,13 +78,13 @@ Lectern Sans is included in [PodTunes](https://apps.apple.com/app/id6840256769),
 
 ## Install
 
-Download `LecternSans-Semibold.ttf` and `LecternSansUI-Semibold.ttf` from the [latest release](https://github.com/oliverames/lectern-sans/releases/latest), double-click each one, and choose Install in Font Book. They show up in font menus as Lectern Sans and Lectern Sans UI.
+Download `LecternSans-Semibold.ttf`, `LecternSansUI-Semibold.ttf` and `LecternSansUI16-Semibold.ttf` from the [latest release](https://github.com/oliverames/lectern-sans/releases/latest), double-click each one, and choose Install in Font Book. They show up in font menus as Lectern Sans, Lectern Sans UI and Lectern Sans UI 16.
 
 ## Use it in an iOS app
 
 1. Add the font files to your app target.
 2. List them under `UIAppFonts` ("Fonts provided by application") in `Info.plist`.
-3. Reference each one by its PostScript name, `LecternSansUI-Semibold` or `LecternSans-Semibold`.
+3. Reference each one by its PostScript name: `LecternSansUI-Semibold`, `LecternSansUI16-Semibold` or `LecternSans-Semibold`.
 
 ```swift
 Text("Now Playing")
@@ -94,7 +96,8 @@ Then copy the contents of [OFL.txt](OFL.txt) into your app's acknowledgements sc
 ### Getting the iPod look
 
 - Lectern Sans UI matches the iPod pixel for pixel in width at 18 pixels, and at multiples of it. On a 2x or 3x screen that's 18 points. Other sizes still look right, but the widths won't land on whole pixels.
-- The iPod had no kerning and no ligatures, so Lectern Sans UI has neither. Leave tracking at zero.
+- Lectern Sans UI 16 does the same at 16 pixels, for the iPod photo's look. Use each UI font at its own size, because their widths differ.
+- The iPod had no kerning and no ligatures, so the UI fonts have neither. Leave tracking at zero.
 - Put text on whole-pixel positions. The half-pixel drop that the iPod's own text had is already built into the UI font.
 - Switch to Lectern Sans above about 30 points, because the iPod's whole-pixel spacing starts to look uneven when it's blown up.
 
@@ -117,13 +120,15 @@ The reference I measured against is the 18-pixel Podium Sans bitmap inside Apple
 - Advance widths: Lectern Sans UI gives 847 characters the same width, in whole pixels, that the iPod gave them. They're listed in [build/metrics.json](build/metrics.json).
 - Left bearings: for 846 characters, the UI font places each shape where it best overlaps the iPod's.
 
+Lectern Sans UI 16 is fitted the same way against the 16-pixel Podium Sans bitmap from the iPod photo's firmware 1.2.1. I got that file from an archive of old Apple system fonts, not from Apple directly. It only covers the 95 ASCII characters, so that's as far as the 16-pixel widths and positions go, and its shapes are listed in [build/plan-16.json](build/plan-16.json) and its widths in [build/metrics-16.json](build/metrics-16.json).
+
 Widths and positions are measurements. They're the only thing here that comes from Apple's font, and I've listed them so you can decide for yourself whether you're comfortable with that. If you aren't, use Lectern Sans, which only uses the iPod's average letter width to set its overall spacing.
 
 Apple's firmware, the bitmaps and the reconstruction I compared against aren't in this repository. The two iPod lines in the image at the top are a rendering of the original at its real size, shown for comparison in the same way a screenshot would be.
 
 ## Build it yourself
 
-One script builds both fonts from the five source fonts, which you can get from [Google Fonts](https://github.com/google/fonts/tree/main/ofl).
+One script builds all three fonts from the five source fonts, which you can get from [Google Fonts](https://github.com/google/fonts/tree/main/ofl).
 
 ```bash
 pip install fonttools
@@ -144,10 +149,11 @@ The script's header lists the exact files it expects. If you publish a modified 
 - Maths symbols such as + < = > and ~ are larger and sit lower, where the iPod drew them.
 - Added Lectern Sans UI, with the iPod's exact width for 847 characters, fitted positions for 846, and no kerning or ligatures.
 - Lectern Sans UI is built at 1,008 units per em, so every width is a whole number of pixels at 18 pixels, and it carries the iPod's half-pixel baseline drop.
-- Both fonts are about 1% larger, so capitals are exactly as tall as the iPod's at 18 pixels.
+- Added Lectern Sans UI 16, fitted to the iPod photo's 16-pixel menu text, with exact widths and positions for the 95 ASCII characters.
+- All three fonts are about 1% larger than 1.0, so capitals are exactly as tall as the iPod's at 18 pixels.
 - Lectern Sans keeps Source Sans 3's kerning and side spacing, with its overall spacing set from the iPod's average letter width.
 - `OFL.txt` now carries the copyright notices of all five source fonts, and the fonts' own copyright field does too.
-- `build/build.py` replaces `build/derive.py` and builds both fonts from `plan.json` and `metrics.json`.
+- `build/build.py` replaces `build/derive.py` and builds all three fonts from the plan and metrics files beside it.
 - New comparison image, refreshed specimens, and README sections on provenance and rendering.
 
 ## License

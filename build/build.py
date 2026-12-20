@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Lectern Sans and Lectern Sans UI from open-licensed fonts.
+"""Build Lectern Sans, Lectern Sans UI and Lectern Sans UI 16 from open-licensed fonts.
 
     python build/build.py SOURCES_DIR OUT_DIR
 
@@ -9,6 +9,7 @@ SOURCES_DIR must hold these files from https://github.com/google/fonts (all SIL 
 
 plan.json      per character: donor font, size, width, height and vertical shift
 metrics.json   advance widths (pixels at 18 px per em) and left bearings for Lectern Sans UI
+plan-16.json, metrics-16.json   the same for Lectern Sans UI 16, fitted at 16 px per em
 """
 import json, sys, unicodedata, os
 from fontTools.ttLib import TTFont
@@ -20,8 +21,11 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = sys.argv[1], sys.argv[2]
-PLAN = json.load(open(os.path.join(HERE, 'plan.json')))
-METRICS = json.load(open(os.path.join(HERE, 'metrics.json')))
+def load(name):
+    return json.load(open(os.path.join(HERE, name), encoding='utf-8'))
+
+PLAN, METRICS = load('plan.json'), load('metrics.json')
+PLAN16, METRICS16 = {**PLAN, **load('plan-16.json')}, load('metrics-16.json')
 VERSION = '1.100'
 PX = 1000 / 18                      # font units per pixel at the reference size
 CAP_SCALE = 670.6 / 654             # Source Sans capitals (654 units) -> 12.07 px at 18 px per em
@@ -52,7 +56,7 @@ for _w in (500, 550, 575, 600, 625, 650, 700):       # s650 = Source Sans 3 at w
     DONORS[f'n{_w}'] = lambda w=_w: var('NotoSans[wdth,wght].ttf', wght=w, wdth=100)
     DONORS[f'o{_w}'] = lambda w=_w: var('OpenSans[wdth,wght].ttf', wght=w, wdth=100)
 
-def mix(tt):
+def mix(tt, PLAN=PLAN):
     """Replace or reshape glyphs as plan.json says; accented letters follow their base letter."""
     glyf, hm, cmap = tt['glyf'], tt['hmtx'], tt.getBestCmap()
     cap = glyf['H'].yMax
@@ -116,9 +120,10 @@ def text_font():
             hm[name] = (adv + track, getattr(tt['glyf'][name], 'xMin', lsb) if tt['glyf'][name].numberOfContours else lsb)
     names(tt, 'Lectern Sans'); return tt, n, track
 
-def ui_font():
-    """Whole-pixel advances and bearings of the reference at 18 px, no kerning or ligatures."""
-    tt = base_font(); mix(tt); glyf, hm, cmap = tt['glyf'], tt['hmtx'], tt.getBestCmap(); done = set()
+def ui_font(family='Lectern Sans UI', PLAN=PLAN, METRICS=METRICS):
+    """Whole-pixel advances and bearings of the reference at its pixel size, no kerning or ligatures."""
+    PX = 1000 / METRICS['ppem']
+    tt = base_font(); mix(tt, PLAN); glyf, hm, cmap = tt['glyf'], tt['hmtx'], tt.getBestCmap(); done = set()
     for ch, px in METRICS['advance'].items():
         name = cmap.get(ord(ch))
         if name is None or name in done: continue
@@ -136,7 +141,7 @@ def ui_font():
             hm[name] = (new, lsb)            # components keep their own positions
         else:
             shift(tt, name, left - g.xMin); hm[name] = (new, left)
-    drop = round(PX / 2)                     # the reference sits half a pixel below the baseline grid at 18 px
+    drop = round(PX * METRICS['drop'])       # how far the reference sits below the baseline grid, in pixels
     for name in tt.getGlyphOrder():
         if glyf[name].numberOfContours > 0:
             glyf[name].coordinates.translate((0, -drop)); glyf[name].recalcBounds(glyf)
@@ -148,11 +153,11 @@ def ui_font():
             for ls in [sr.Script.DefaultLangSys] + [l.LangSys for l in sr.Script.LangSysRecord]:
                 if ls is not None:
                     ls.FeatureIndex = [i for i in ls.FeatureIndex if i not in idx]; ls.FeatureCount = len(ls.FeatureIndex)
-    scale_upem(tt, 1008)                     # 56 units per pixel at 18 px, so every advance is a whole pixel exactly
+    scale_upem(tt, 1008)                     # 56 units per pixel at 18 px (63 at 16), so every advance is a whole pixel
     for ch, px in METRICS['advance'].items():
         name = cmap.get(ord(ch))
-        if name is not None: tt['hmtx'][name] = (px * 56, tt['hmtx'][name][1])
-    names(tt, 'Lectern Sans UI'); return tt, len(done)
+        if name is not None: tt['hmtx'][name] = (px * 1008 // METRICS['ppem'], tt['hmtx'][name][1])
+    names(tt, family); return tt, len(done)
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
@@ -160,3 +165,5 @@ if __name__ == '__main__':
     print(f'Lectern Sans: {n} glyphs reshaped, tracking {track:+d}')
     tt, m = ui_font(); tt.save(os.path.join(OUT, 'LecternSansUI-Semibold.ttf'))
     print(f'Lectern Sans UI: {m} advances set')
+    tt, m = ui_font('Lectern Sans UI 16', PLAN16, METRICS16); tt.save(os.path.join(OUT, 'LecternSansUI16-Semibold.ttf'))
+    print(f'Lectern Sans UI 16: {m} advances set')
