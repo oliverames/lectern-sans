@@ -31,7 +31,10 @@
 Lectern Sans is Source Sans 3 at weight 600, resized and respaced so it sets text the way the iPod photo's menus did. You can bundle it in a free or paid app without paying anyone or asking permission, as long as the license text goes along with it.
 
 <p align="center">
-  <img src="assets/specimen.png" width="720" alt="Lectern Sans specimen">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/specimen-dark.png">
+    <img src="assets/specimen-light.png" width="720" alt="Lectern Sans specimen">
+  </picture>
 </p>
 
 ## Why this exists
