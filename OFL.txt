@@ -1,4 +1,11 @@
+Lectern Sans is a modified version of the fonts listed below, combined under the SIL Open Font License, Version 1.1.
+
 Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
+Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public), with Reserved Font Names "PT Sans", "PT Serif" and "ParaType".
+Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
+Modifications copyright 2026 Oliver Ames.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
