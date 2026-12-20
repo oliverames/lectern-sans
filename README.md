@@ -70,6 +70,10 @@ It still isn't a replica. The asterisk, semicolon, @ and the tail of the y are t
   </picture>
 </p>
 
+## Used in
+
+Lectern Sans is included in [PodTunes](https://apps.apple.com/app/id6840256769), an iPhone app. You can read more about the app at [podtunesapp.com](https://www.podtunesapp.com/).
+
 ## Install
 
 Download `LecternSans-Semibold.ttf` and `LecternSansUI-Semibold.ttf` from the [latest release](https://github.com/oliverames/lectern-sans/releases/latest), double-click each one, and choose Install in Font Book. They show up in font menus as Lectern Sans and Lectern Sans UI.
@@ -134,9 +138,15 @@ The script's header lists the exact files it expects. If you publish a modified 
 ## What changed in 1.1
 
 - Measured against the fifth-generation iPod's 18-pixel bitmaps. 1.0 was measured against the iPod photo's smaller 16-pixel ones.
-- 66 ASCII characters reshaped, including the @, the M, the digits, quotation marks and maths symbols.
-- Added Lectern Sans UI with the iPod's exact character widths.
-- Sized about 1% larger, so capitals are exactly as tall as the iPod's at 18 pixels.
+- 66 ASCII characters reshaped, including the @, the M, the digits, quotation marks and maths symbols. Accented letters follow their base letter, for 238 reshaped glyphs in all.
+- Maths symbols such as + < = > and ~ are larger and sit lower, where the iPod drew them.
+- Added Lectern Sans UI, with the iPod's exact width for 847 characters, fitted positions for the 94 ASCII characters, and no kerning or ligatures.
+- Lectern Sans UI is built at 1,008 units per em, so every width is a whole number of pixels at 18 pixels, and it carries the iPod's half-pixel baseline drop.
+- Both fonts are about 1% larger, so capitals are exactly as tall as the iPod's at 18 pixels.
+- Lectern Sans keeps Source Sans 3's kerning, with its overall spacing set from the iPod's average letter width.
+- `OFL.txt` now carries the copyright notices of all five source fonts, and the fonts' own copyright field does too.
+- `build/build.py` replaces `build/derive.py` and builds both fonts from `plan.json` and `metrics.json`.
+- New comparison image, refreshed specimens, and README sections on provenance and rendering.
 
 ## License
 
