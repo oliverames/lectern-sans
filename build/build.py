@@ -148,6 +148,10 @@ def ui_font():
             for ls in [sr.Script.DefaultLangSys] + [l.LangSys for l in sr.Script.LangSysRecord]:
                 if ls is not None:
                     ls.FeatureIndex = [i for i in ls.FeatureIndex if i not in idx]; ls.FeatureCount = len(ls.FeatureIndex)
+    scale_upem(tt, 1008)                     # 56 units per pixel at 18 px, so every advance is a whole pixel exactly
+    for ch, px in METRICS['advance'].items():
+        name = cmap.get(ord(ch))
+        if name is not None: tt['hmtx'][name] = (px * 56, tt['hmtx'][name][1])
     names(tt, 'Lectern Sans UI'); return tt, len(done)
 
 if __name__ == '__main__':

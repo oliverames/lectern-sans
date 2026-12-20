@@ -59,7 +59,7 @@ I measure the difference as the share of the iPod's ink that a font puts in the 
 | Lectern Sans 1.0 | 25% | about 100% |
 | Lectern Sans UI 1.1 | 12% | 14% |
 
-The whole-line number was so high for 1.0 because its spacing drifted, and by the end of a line the letters were sitting in the wrong places. In 1.1 the eight test lines I use come out within a tenth of a pixel of the iPod's width.
+The whole-line number was so high for 1.0 because its spacing drifted, and by the end of a line the letters were sitting in the wrong places. In 1.1 the eight test lines I use come out at exactly the iPod's width.
 
 It still isn't a replica. The asterisk, semicolon, @ and the tail of the y are the furthest off, and you'll see small differences in curves at large sizes. Getting closer than this would mean redrawing letters by hand against Apple's bitmaps, and that's the line I didn't want to cross.
 
