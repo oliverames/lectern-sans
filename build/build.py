@@ -250,7 +250,7 @@ def ui_font(family='Lectern Sans UI', PLAN=PLAN, METRICS=METRICS):
         else: left = round(room * lsb / (lsb + rsb)) if (lsb > 0 and rsb > 0 and room > 0) else room // 2
         shift(tt, name, left - g.xMin); hm[name] = (new, left)
     for ch, parts in PAIRS(METRICS):
-        pen = TTGlyphPen(None)               
+        pen = TTGlyphPen(None)
         for c, x, y in parts: glyf[cmap[ord(c)] if len(c) == 1 else c].draw(TransformPen(pen, (1, 0, 0, 1, round(x * PX), round(y * PX))), glyf)
         name = cmap[ord(ch)]; glyf[name] = pen.glyph(); glyf[name].recalcBounds(glyf); hm[name] = (hm[name][0], glyf[name].xMin)
     fit_capital_marks(tt, METRICS['capital_marks'], PX)
