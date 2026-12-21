@@ -49,7 +49,7 @@ I wanted the look of the 2005 iPod's interface in an app I could sell, and none 
 
 The original typeface, Podium Sans, is a small bitmap font that Apple shipped in the iPod's firmware, so it's Apple's artwork and it isn't mine to redistribute. The one reconstruction I found online has no license and describes itself as a modified Myriad, which is Adobe's commercial font. Tracing a copy for myself would have left me in a legal grey area that I didn't want sitting inside a paid app.
 
-So I built the closest thing I could out of fonts that are already free. I scored open-licensed typefaces against the real iPod bitmaps, pixel by pixel at the iPod's own size, and Source Sans 3 at weight 600 came out closest overall. Then I went character by character, through every weight of each font, and kept whichever one matched best.
+So I built the closest thing I could out of fonts that are already free. I scored open-licensed typefaces against the real iPod bitmaps, pixel by pixel at the iPod's own size, and Source Sans 3 at weight 600 came out closest overall. Then I went character by character, through a range of weights and widths of each font, and kept whichever one matched best while still looking even next to its neighbors.
 
 ## How close is it?
 
@@ -57,13 +57,14 @@ I measure the difference as the share of the iPod's ink that a font puts in the 
 
 | | Each character on its own | Whole lines of text |
 |---|---|---|
-| Lectern Sans 1.0 | 25% | about 100% |
-| Lectern Sans UI 1.1 | 11% | 13% |
-| Lectern Sans UI 16, against the iPod photo at 16 pixels | 10% | 11% |
+| Lectern Sans UI 1.1 | 14% | 12% |
+| Lectern Sans UI 1.2 | 7% | 7% |
+| Lectern Sans UI 16 1.1, against the iPod photo at 16 pixels | 12% | 11% |
+| Lectern Sans UI 16 1.2 | 7% | 7% |
 
-The whole-line number was so high for 1.0 because its spacing drifted, and by the end of a line the letters were sitting in the wrong places. In 1.1 the eight test lines I use come out at exactly the iPod's width, and three more lines with accents, curly quotes, Greek and Cyrillic do too.
+I measured both versions again for this table with a stricter method than the one I used for 1.1, so the 1.1 numbers don't match the ones I published with it. The gaps between letters improved the most. I compared all 1,352 pairs of a letter followed by a lowercase letter at 18 pixels, and 210 of them were off by more than a third of a pixel in 1.1. In 1.2 it's 8.
 
-It still isn't a replica. The asterisk, semicolon, @ and the tail of the y are the furthest off, and you'll see small differences in curves at large sizes. Getting closer than this would mean redrawing letters by hand against Apple's bitmaps, and that's the line I didn't want to cross.
+It still isn't a replica. The @, %, ^ and 6 are the furthest off, and you'll see small differences in curves at large sizes. Some of what's left is the iPod rounding its letters to whole pixels, and copying that would make the letters look uneven on a modern screen. Getting much closer than this would mean redrawing letters by hand against Apple's bitmaps, and that's the line I didn't want to cross.
 
 <p align="center">
   <picture>
@@ -95,30 +96,36 @@ Then copy the contents of [OFL.txt](OFL.txt) into your app's acknowledgements sc
 
 ### Getting the iPod look
 
-- Lectern Sans UI matches the iPod pixel for pixel in width at 18 pixels, and at multiples of it. On a 2x or 3x screen that's 18 points. Other sizes still look right, but the widths won't land on whole pixels.
+- Lectern Sans UI matches the iPod pixel for pixel in width at 18 pixels, and at multiples of it. On a 2x or 3x screen that's 18 points. At sizes like 17 or 20 points, iOS nudges letters to the nearest pixel, so the gaps between them come out slightly uneven. Use `.custom(_:fixedSize:)` if you don't want Dynamic Type to change the size.
 - Lectern Sans UI 16 does the same at 16 pixels, for the iPod photo's look. Use each UI font at its own size, because their widths differ.
 - The iPod had no kerning and no ligatures, so the UI fonts have neither. Leave tracking at zero.
+- The iPod set its lines 19 pixels apart at 18 pixels. The font's own line height is larger, so set the line spacing yourself if you want to match it.
 - Put text on whole-pixel positions. The half-pixel drop that the iPod's own text had is already built into the UI font.
 - Switch to Lectern Sans above about 30 points, because the iPod's whole-pixel spacing starts to look uneven when it's blown up.
 
 ## Where every piece comes from
 
-All the letter shapes come from five typefaces published under the SIL Open Font License. No outline in either font was traced or drawn from Apple's bitmaps.
+All the letter shapes come from ten typefaces published under the SIL Open Font License. No outline in any of the fonts was traced or drawn from Apple's bitmaps.
 
 | Source | License | What it supplies |
 |--------|---------|------------------|
-| [Source Sans 3](https://github.com/adobe-fonts/source-sans) (Adobe) | OFL 1.1 | The base font at weight 600, plus other weights from 550 to 700 for 47 characters |
-| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) (The Noto Project Authors) | OFL 1.1 | 54 characters |
-| [Open Sans](https://github.com/googlefonts/opensans) (The Open Sans Project Authors) | OFL 1.1 | 60 characters |
-| [PT Sans](https://github.com/google/fonts/tree/main/ofl/ptsans) (ParaType) | OFL 1.1 | 21 characters |
-| [Fira Sans](https://github.com/google/fonts/tree/main/ofl/firasans) (The Mozilla Foundation and Telefonica) | OFL 1.1 | 29 characters |
+| [Source Sans 3](https://github.com/adobe-fonts/source-sans) (Adobe) | OFL 1.1 | The base font at weight 600, plus other weights for 174 characters |
+| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) (The Noto Project Authors) | OFL 1.1 | 109 characters |
+| [Open Sans](https://github.com/googlefonts/opensans) (The Open Sans Project Authors) | OFL 1.1 | 72 characters |
+| [PT Sans](https://github.com/google/fonts/tree/main/ofl/ptsans) (ParaType) | OFL 1.1 | 11 characters |
+| [Fira Sans](https://github.com/google/fonts/tree/main/ofl/firasans) (The Mozilla Foundation and Telefonica) | OFL 1.1 | 9 characters |
+| [Hind](https://github.com/google/fonts/tree/main/ofl/hind) (Indian Type Foundry) | OFL 1.1 | 4 characters |
+| [Mukta](https://github.com/google/fonts/tree/main/ofl/mukta) (Ek Type) | OFL 1.1 | 4 characters |
+| [Cabin](https://github.com/impallari/Cabin) (The Cabin Project Authors) | OFL 1.1 | 3 characters |
+| [Commissioner](https://github.com/kosbarts/Commissioner) (The Commissioner Project Authors) | OFL 1.1 | 3 characters |
+| [Carlito](https://github.com/googlefonts/carlito) (The Carlito Project Authors) | OFL 1.1 | 2 characters, in Lectern Sans UI 16 only |
 
-The fit covers every character the iPod's font has that Lectern Sans also has, which includes accented Latin, Greek, Cyrillic, curly quotes, dashes and currency signs. 440 characters are changed from plain Source Sans 3, 85 of them among the 94 printable ASCII characters. Each change is a different source font or weight, a width adjustment of up to 10%, a height adjustment of up to 5%, or, for symbols like + and =, a new size and position. The full list is in [build/plan.json](build/plan.json). Accented letters follow their base letter, which brings the total to 927 reshaped glyphs. Swapped letters keep Source Sans 3's own side spacing in Lectern Sans, so it still reads evenly at large sizes.
+Those counts are for Lectern Sans and Lectern Sans UI, and Lectern Sans UI 16 has its own list for the 94 printable ASCII characters. The fit covers the accented Latin, Greek, Cyrillic, curly quotes, dashes and currency signs that the iPod's font shares with Lectern Sans. 405 characters have an entry of their own, including every printable ASCII character. Each entry names a source font and weight and adjusts its width and height, and symbols like + and = get a new size and position too. The full list is in [build/plan.json](build/plan.json). Accented letters follow their base letter, which brings the total to 1,047 reshaped glyphs. Swapped letters keep Source Sans 3's own side spacing in Lectern Sans, with a little added where they were too tight.
 
 The reference I measured against is the 18-pixel Podium Sans bitmap inside Apple's iPod firmware 1.3 for the fifth-generation iPod, which I downloaded from Apple's own servers. That firmware holds Podium Sans at this one size and in this one weight, so there's no bold or second size to match. Two kinds of numbers in this project come from that file:
 
-- Advance widths: Lectern Sans UI gives 847 characters the same width, in whole pixels, that the iPod gave them. They're listed in [build/metrics.json](build/metrics.json).
-- Left bearings: for 846 characters, the UI font places each shape where it best overlaps the iPod's.
+- Advance widths: Lectern Sans UI gives 835 characters the same width, in whole pixels, that the iPod gave them. They're listed in [build/metrics.json](build/metrics.json). I changed one on purpose. iOS puts a narrow space before AM and PM, and the iPod's font gives that character no width at all, so I made it as wide as a normal space.
+- Positions: the same file lists where each shape sits so it best overlaps the iPod's, along with the size of the accents on capitals, which the iPod drew small.
 
 Lectern Sans UI 16 is fitted the same way against the 16-pixel Podium Sans bitmap from the iPod photo's firmware 1.2.1. I got that file from an archive of old Apple system fonts, not from Apple directly. It only covers the 95 ASCII characters, so that's as far as the 16-pixel widths and positions go, and its shapes are listed in [build/plan-16.json](build/plan-16.json) and its widths in [build/metrics-16.json](build/metrics-16.json).
 
@@ -128,7 +135,7 @@ Apple's firmware, the bitmaps and the reconstruction I compared against aren't i
 
 ## Build it yourself
 
-One script builds all three fonts from the five source fonts, which you can get from [Google Fonts](https://github.com/google/fonts/tree/main/ofl).
+One script builds all three fonts from the ten source fonts, which you can get from [Google Fonts](https://github.com/google/fonts/tree/main/ofl).
 
 ```bash
 pip install fonttools
@@ -138,7 +145,19 @@ pip install fonttools
 python build/build.py path/to/source-fonts fonts
 ```
 
-The script's header lists the exact files it expects. If you publish a modified copy, give it a new name that doesn't include "Source", "PT Sans" or "ParaType", because the license reserves those names.
+The script's header lists the exact files it expects. If you publish a modified copy, give it a new name that doesn't include "Source", "PT Sans", "PT Serif", "ParaType" or "Carlito", because the license reserves those names.
+
+## What changed in 1.2
+
+- Letter spacing is much closer to the iPod's. Pairs like "ck" no longer run together, and there's no need to add tracking.
+- Stem widths are more even across the alphabet, so the k doesn't look as thin next to a c.
+- Every printable ASCII character was fitted again, and five more open-licensed fonts are in the mix: Hind, Mukta, Cabin, Commissioner and Carlito.
+- Lowercase letters with tall stems are closer to the same height, and so are the digits.
+- Accents on capitals are smaller in the two UI fonts, closer to how the iPod drew them.
+- The space before AM and PM in times that iOS formats now shows up in Lectern Sans UI.
+- Every character in the UI fonts is a whole number of pixels wide, including the ones the iPod never had.
+- In Lectern Sans, all ten digits are the same width, so a clock doesn't shift as it counts, and word spaces match the iPod's.
+- Combining accents sit over their letters in all three fonts.
 
 ## What changed in 1.1
 
@@ -158,9 +177,9 @@ The script's header lists the exact files it expects. If you publish a modified 
 
 ## License
 
-Lectern Sans is licensed under the [SIL Open Font License 1.1](OFL.txt), the same license as all five of its sources. You can use it, bundle it, modify it and share it, including in commercial products. You can't sell the font files on their own, and modified versions have to stay under the same license.
+Lectern Sans is licensed under the [SIL Open Font License 1.1](OFL.txt), the same license as all ten of its sources. You can use it, bundle it, modify it and share it, including in commercial products. You can't sell the font files on their own, and modified versions have to stay under the same license.
 
-The copyright notices for each source font are at the top of [OFL.txt](OFL.txt). This project isn't affiliated with or endorsed by Apple, Adobe, Google, ParaType or Mozilla, and iPod is a trademark of Apple Inc. I'm not a lawyer, so read the license yourself before you ship.
+The copyright notices for each source font are at the top of [OFL.txt](OFL.txt). This project isn't affiliated with or endorsed by Apple or the makers of any of the source fonts, and iPod is a trademark of Apple Inc. I'm not a lawyer, so read the license yourself before you ship.
 
 ---
 
