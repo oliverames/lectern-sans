@@ -12,11 +12,12 @@ SOURCES_DIR must hold these files from https://github.com/google/fonts (all SIL 
 plan.json      per character: donor font, size, width, height and vertical shift ('else' is the donor for accented
                letters that the first one doesn't have)
                (dy is in pixels at 18 px per em, in plan-16.json too)
-metrics.json   advance widths (pixels at 18 px per em) and left bearings for Lectern Sans UI, and how far
-               an accented letter's body sits from its plain letter's position, and the size of the accents on capitals
+metrics.json   advance widths (pixels at 18 px per em, on a grid of thirds) and left bearings for Lectern Sans UI, how
+               far an accented letter's body sits from its plain letter's position, the size of the accents on capitals,
+               and for Lectern Sans the overall tracking and the room to add on each side of a letter (font units)
 plan-16.json, metrics-16.json   the ASCII characters again for Lectern Sans UI 16, fitted at 16 px per em
 """
-import json, sys, unicodedata, os, re
+import json, math, sys, unicodedata, os, re
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -31,7 +32,8 @@ def load(name):
 
 PLAN, METRICS = load('plan.json'), load('metrics.json')
 PLAN16, METRICS16 = {**PLAN, **load('plan-16.json')}, load('metrics-16.json')
-VERSION = '1.200'
+VERSION = '1.300'
+GRID = 3                            # the UI fonts' widths are whole thirds of a pixel: whole screen pixels at 18 (or 16) points on a 3x display
 PX = 1000 / 18                      # font units per pixel at the reference size
 CAP_SCALE = 670.6 / 654             # Source Sans capitals (654 units) -> 12.07 px at 18 px per em
 COPYRIGHT = ('© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’. '
@@ -170,17 +172,29 @@ def names(tt, family):
         nm.setName(val, nid, 3, 1, 0x409); nm.setName(val, nid, 1, 0, 0)
     tt['OS/2'].usWeightClass = 600; tt['head'].fontRevision = float(VERSION)
 
+def drop_features(tt, tag, drop):
+    tb = tt[tag].table; idx = {i for i, fr in enumerate(tb.FeatureList.FeatureRecord) if fr.FeatureTag in drop}
+    for sr in tb.ScriptList.ScriptRecord:
+        for ls in [sr.Script.DefaultLangSys] + [l.LangSys for l in sr.Script.LangSysRecord]:
+            if ls is not None:
+                ls.FeatureIndex = [i for i in ls.FeatureIndex if i not in idx]; ls.FeatureCount = len(ls.FeatureIndex)
+
 def text_font():
     """Natural spacing and kerning, for large text."""
     # the taller B C D G P and lighter k of the 18 px bitmap are pixel rounding, and would look like mistakes at large sizes
     plan = {c: {**r, 'sy': 1} if c.isascii() and c.isupper() else r for c, r in PLAN.items()}
     plan['k'] = dict(font='n720-92', scale=1, sx=0.895, sy=0.994, dy=0)
     tt = base_font(); origin = mix(tt, plan); flatten(tt, origin); n = len(origin); hm = tt['hmtx']; cmap = tt.getBestCmap()
-    for left, right, chars in ((0, 39, 'l'), (0, 61, 'g'), (0, 28, 'K'), (0, 20, 'k'), (14, 14, 'A'), (8, 8, 'V'), (16, 16, 'Y'), (20, 10, 's')):
-        for name in {name for code, name in cmap.items() if unicodedata.normalize('NFD', chr(code).replace('ł', 'l'))[0] in chars}:
-            shift(tt, name, left); hm[name] = (hm[name][0] + left + right, 0)      # room the donor's own bearings lack
-    letters = [c for c in METRICS['advance'] if len(c) == 1 and c.isascii() and c.isalpha()]
-    track = round(sum(METRICS['advance'][c] * PX - hm[cmap[ord(c)]][0] for c in letters) / len(letters))
+    drop_features(tt, 'GSUB', {'liga', 'dlig'})                    # ff and ft are spaced like any other letters
+    parts = {'ł': 'l', 'ŧ': 't', 'Ŧ': 'T'}                         # letters that don't decompose to the one they are built on
+    for char, (left, right) in METRICS['text_sides'].items():      # room to add or take away, so letters from different fonts sit evenly
+        for name in {name for code, name in cmap.items() if unicodedata.normalize('NFD', parts.get(chr(code), chr(code)))[0] == char}:
+            l, r = (left, right) if name == cmap[ord(char)] or char not in 'ij' else (max(0, left), max(0, right))      # accents wider than i need the room
+            shift(tt, name, l); hm[name] = (hm[name][0] + l + r, 0)
+    for ch, a, b in ('ŉ', None, 'n'), ('Ĳ', 'I', 'J'), ('ĳ', 'i', 'j'):
+        left, right = METRICS['text_sides'][a][0] if a else 0, METRICS['text_sides'][b][1]
+        shift(tt, cmap[ord(ch)], left); hm[cmap[ord(ch)]] = (hm[cmap[ord(ch)]][0] + left + right, 0)
+    track = METRICS['text_tracking']
     for name in tt.getGlyphOrder():
         adv, lsb = hm[name]
         if adv >= 150:
@@ -207,31 +221,36 @@ def fit_capital_marks(tt, marks, px):
         g.recalcBounds(glyf)
 
 def fill_16():
-    """The iPod photo's font is ASCII only, so other characters take their 18 px width and place, scaled to whole pixels."""
+    """The iPod photo's font is ASCII only, so other characters take their 18 px width and place, scaled."""
+    grid = lambda px: round(px * 16 / 18 * GRID) / GRID
     a, wide, lsb = dict(METRICS16['advance']), METRICS['advance'], dict(METRICS16['lsb'])
     for ch, px in wide.items():
         if ch in a: continue
         b = base_letter(ch, PLAN16)
-        if b in a: a[ch] = a[b] + max(0, round((px - wide[b]) * 16 / 18))
-        else: a[ch] = max(1, round(px * 16 / 18)) if px else 0
+        if b in a: a[ch] = a[b] + max(0, grid(px - wide[b]))
+        else: a[ch] = max(1 / GRID, grid(px)) if px else 0
         if ch in METRICS['lsb']: lsb[ch] = METRICS['lsb'][ch] + round((a[ch] / 16 - px / 18) * 500)
     return {**METRICS16, 'advance': a, 'lsb': lsb, 'offset': METRICS['offset'], 'capital_marks': METRICS['capital_marks']}
 
 def PAIRS(METRICS):
-    """Characters set as two of the font's own, with offsets in pixels: letters the iPod drew that way, and Greek capitals with varia."""
-    grave = {'Ὰ': ('Α', 7), 'Ὲ': ('Ε', 6.5), 'Ὴ': ('Η', 7), 'Ὶ': ('Ι', 3.5), 'Ὸ': ('Ο', 7), 'Ὺ': ('Υ', 6), 'Ὼ': ('Ω', 7)}
+    """Characters set as two of the font's own, with offsets in pixels: letters the iPod drew that way, and Greek capitals with varia (from the letter's left edge)."""
+    grave = {'Ὰ': ('Α', 6.7), 'Ὲ': ('Ε', 5.25), 'Ὴ': ('Η', 5.8), 'Ὶ': ('Ι', 2.3), 'Ὸ': ('Ο', 6.25), 'Ὺ': ('Υ', 6.18), 'Ὼ': ('Ω', 6.5)}
     return [('Ĳ', (('I', 0, 0), ('J', METRICS['advance']['I'], 0))), ('ŉ', (("'", -0.25, 1.25), ('n', 0, 0)))] + \
         [(ch, ((letter, 0, 0), ('uni0300.c', x * METRICS['ppem'] / 18, 0))) for ch, (letter, x) in grave.items()]
 
 def ui_font(family='Lectern Sans UI', PLAN=PLAN, METRICS=METRICS):
-    """Whole-pixel advances and bearings of the reference at its pixel size, no kerning or ligatures."""
+    """Even optical spacing on a grid of a third of a pixel, no kerning or ligatures."""
     PX = 1000 / METRICS['ppem']
     tt = base_font(); origin = mix(tt, PLAN); flatten(tt, origin); glyf, hm, cmap = tt['glyf'], tt['hmtx'], tt.getBestCmap(); done = set()
     before = {name: getattr(glyf[name], 'xMin', 0) for name in origin}
-    full = dict(METRICS['advance'])          # accented letters without a measured width take their plain letter's
+    full = dict(METRICS['advance'])          # accented letters without a width of their own take their plain letter's, plus any room their accent adds
     for ch in map(chr, cmap):
         letter = base_letter(ch, PLAN)
-        if ch not in full and letter and letter.isascii() and letter in full and '\u031b' not in unicodedata.normalize('NFD', ch): full[ch] = full[letter]
+        if ch in full or letter not in full or is_mark(ord(ch)): continue
+        name, b = cmap[ord(ch)], cmap[ord(letter)]
+        extra = 0 if letter.isascii() and '\u031b' not in unicodedata.normalize('NFD', ch) else (hm[name][0] - hm[b][0]) / PX
+        if hm[name][0]: full[ch] = full[letter] + (math.ceil if '\u031b' in unicodedata.normalize('NFD', ch) else round)(extra * GRID) / GRID
+    full['ŉ'], full['Ĳ'] = full['n'], full['I'] + full['J']      # drawn from two letters, see PAIRS
     METRICS = {**METRICS, 'advance': full}
     for ch, px in METRICS['advance'].items():
         name = cmap.get(ord(ch))
@@ -251,30 +270,28 @@ def ui_font(family='Lectern Sans UI', PLAN=PLAN, METRICS=METRICS):
         shift(tt, name, left - g.xMin); hm[name] = (new, left)
     for ch, parts in PAIRS(METRICS):
         pen = TTGlyphPen(None)
-        for c, x, y in parts: glyf[cmap[ord(c)] if len(c) == 1 else c].draw(TransformPen(pen, (1, 0, 0, 1, round(x * PX), round(y * PX))), glyf)
+        edge = glyf[cmap[ord(parts[0][0])]].xMin / PX
+        for c, x, y in parts:
+            if len(c) > 1: x += edge
+            glyf[cmap[ord(c)] if len(c) == 1 else c].draw(TransformPen(pen, (1, 0, 0, 1, round(x * PX), round(y * PX))), glyf)
         name = cmap[ord(ch)]; glyf[name] = pen.glyph(); glyf[name].recalcBounds(glyf); hm[name] = (hm[name][0], glyf[name].xMin)
     fit_capital_marks(tt, METRICS['capital_marks'], PX)
     drop = round(PX * METRICS['drop'])       # how far the reference sits below the baseline grid, in pixels
     for name in tt.getGlyphOrder():
         if glyf[name].numberOfContours > 0:
             glyf[name].coordinates.translate((0, -drop)); glyf[name].recalcBounds(glyf)
-    for tag, drop in (('GPOS', {'kern'}), ('GSUB', {'liga', 'dlig'})):
-        tb = tt[tag].table; idx = {i for i, fr in enumerate(tb.FeatureList.FeatureRecord) if fr.FeatureTag in drop}
-        for sr in tb.ScriptList.ScriptRecord:
-            for ls in [sr.Script.DefaultLangSys] + [l.LangSys for l in sr.Script.LangSysRecord]:
-                if ls is not None:
-                    ls.FeatureIndex = [i for i in ls.FeatureIndex if i not in idx]; ls.FeatureCount = len(ls.FeatureIndex)
+    drop_features(tt, 'GPOS', {'kern'}); drop_features(tt, 'GSUB', {'liga', 'dlig'})
     for sr in tt['GSUB'].table.ScriptList.ScriptRecord:      # Bulgarian and Serbian forms were never fitted, so every language gets the same letters
         if sr.ScriptTag == 'cyrl':
             for l in sr.Script.LangSysRecord:
                 l.LangSys.FeatureIndex = [i for i in l.LangSys.FeatureIndex if tt['GSUB'].table.FeatureList.FeatureRecord[i].FeatureTag != 'locl']
                 l.LangSys.FeatureCount = len(l.LangSys.FeatureIndex)
-    scale_upem(tt, 1008)                     # 56 units per pixel at 18 px (63 at 16), so every advance is a whole pixel
-    unit, done2 = 1008 // METRICS['ppem'], set()
-    for code, name in sorted(cmap.items()):  # every width is a whole number of pixels, measured or not
+    scale_upem(tt, 60 * METRICS['ppem'])     # 60 units per pixel, so a third of a pixel is 20
+    unit, done2 = 60 // GRID, set()
+    for code, name in sorted(cmap.items()):  # every width is on the grid, fitted or not
         adv = tt['hmtx'][name][0]
         if name in done2 or not adv or is_mark(code): continue
-        done2.add(name); px = METRICS['advance'].get(chr(code)); new = (max(1, round(adv / unit)) if px is None else px) * unit
+        done2.add(name); px = METRICS['advance'].get(chr(code)); new = max(1, round(adv / unit if px is None else px * GRID)) * unit
         if px is None: shift(tt, name, (new - adv) // 2)
         tt['hmtx'][name] = (new, 0)
     bounds(tt); names(tt, family); return tt, len(done)
